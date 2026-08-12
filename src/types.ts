@@ -1,7 +1,10 @@
+import type { CrisisDurationBand } from "./crisisDuration";
+
 export type BasketItem = {
   id: string;
   name: string;
   price: number;
+  quantity?: number;
 };
 
 export type CrisisReason =
@@ -25,6 +28,8 @@ export type CrisisStatus = "active" | "completed" | "abandoned";
 export type CrisisSession = {
   id: string;
   title: string;
+  restaurantId?: string;
+  restaurantName?: string;
   items: BasketItem[];
   totalTL: number;
   startedAt: string;
@@ -33,6 +38,9 @@ export type CrisisSession = {
   reason?: CrisisReason;
   defenseItem?: DefenseItem;
   status: CrisisStatus;
+  durationSeconds: number;
+  durationBand: CrisisDurationBand;
+  durationLabelTR: string;
 };
 
 export type CardRarity = "standard" | "goldNight";

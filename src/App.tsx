@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import type { AppState, BasketItem, CollectionCard, CrisisReason, DefenseItem } from "./types";
+import type { AppState, CollectionCard, CrisisReason, DefenseItem } from "./types";
 import { INITIAL_STATE, clearState, createId, loadState, saveState } from "./storage";
 import { createCardFromSession } from "./cards";
 import { getShopStage } from "./progression";
 import { APP_TITLE } from "./copy";
+import { getBasketTotal } from "./basket";
 import Home from "./components/Home";
-import NewBasket from "./components/NewBasket";
+import NewBasket, { type StartCrisisPayload } from "./components/NewBasket";
 import CrisisTimer from "./components/CrisisTimer";
 import Victory from "./components/Victory";
 import Abandoned from "./components/Abandoned";
@@ -35,15 +36,20 @@ function App() {
 
   const activeSession = state.sessions.find((s) => s.id === state.activeSessionId && s.status === "active");
 
-  function handleStartCrisis(title: string, items: BasketItem[]) {
-    const totalTL = items.reduce((sum, item) => sum + item.price, 0);
+  function handleStartCrisis(payload: StartCrisisPayload) {
+    const totalTL = getBasketTotal(payload.items);
     const session = {
       id: createId(),
-      title,
-      items,
+      title: payload.title,
+      restaurantId: payload.restaurantId,
+      restaurantName: payload.restaurantName,
+      items: payload.items,
       totalTL,
       startedAt: new Date().toISOString(),
       status: "active" as const,
+      durationSeconds: payload.duration.seconds,
+      durationBand: payload.duration.band,
+      durationLabelTR: payload.duration.labelTR,
     };
     setState((prev) => ({
       ...prev,

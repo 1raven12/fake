@@ -1,3 +1,4 @@
+import type { CrisisDurationBand } from "./crisisDuration";
 import type { AmountLabel, CardRarity, CrisisReason, DefenseItem } from "./types";
 
 export const APP_TITLE = "Kendi Dükkanın";
@@ -27,8 +28,32 @@ export function getBossIntro(itemNames: string[], totalTL: number): string {
   const monsterNames = itemNames.map((name, index) => getMonsterName(name, index));
   const last = monsterNames[monsterNames.length - 1];
   const rest = monsterNames.slice(0, -1).join(", ");
-  return `Sepet Boss'u ortaya çıktı. ${totalTL} TL'lik kriz başladı. 12 dakika dayanırsan bu para kendi dükkânına gidecek. ${rest} ve ${last} birlikte saldırıyor.`;
+  return `Sepet Boss'u ortaya çıktı. ${totalTL} TL'lik kriz başladı. ${rest} ve ${last} birlikte saldırıyor.`;
 }
+
+export function getDurationIntroLine(band: CrisisDurationBand, minutes: number): string {
+  switch (band) {
+    case "quick":
+      return `${minutes} dakikalık hızlı direnç turu başladı.`;
+    case "standard":
+      return `${minutes} dakikalık direnç turu başladı.`;
+    case "hearty":
+      return `${minutes} dakikalık güçlü kriz turu başladı.`;
+    case "complex":
+      return `${minutes} dakikalık büyük sepet turu başladı.`;
+    case "feast":
+      return `${minutes} dakikalık ziyafet boss'u başladı. Bunu küçük adımlarla geçeceğiz.`;
+    default:
+      return `${minutes} dakikalık direnç turu başladı.`;
+  }
+}
+
+export function getRecommendedDurationLine(minutes: number): string {
+  return `Önerilen dayanma süresi: ${minutes} dakika`;
+}
+
+export const DURATION_OVERRIDE_REASSURANCE =
+  "Bugün küçük bir tur daha iyi geliyorsa sorun değil. Önemli olan siparişle arana mesafe koymak.";
 
 export const REASON_LABELS: Record<CrisisReason, string> = {
   hunger: "Gerçek açlık",
@@ -99,13 +124,14 @@ export const DEFENSE_OPTIONS: DefenseItem[] = [
   "fiveBreaths",
 ];
 
-export const FINAL_WARNING_LINE =
-  "Son saldırı. Şimdi sipariş uygulamasını açma isteği artabilir. Bu normal. 2 dakika kaldı.";
+export function getFinalWarningLine(remainingFormatted: string): string {
+  return `Son saldırı. Şimdi sipariş uygulamasını açma isteği artabilir. Bu normal. Kalan süre: ${remainingFormatted}.`;
+}
 
-export const FINAL_MINUTE_LINES = [
-  "Son 60 saniye. Kurye geri dönüyor.",
-  "Senin dükkânın ışıkları yanıyor.",
-  "Birazdan bu para sende kalacak.",
+export const FINAL_MINUTE_TEMPLATES: ((remainingFormatted: string) => string)[] = [
+  (t) => `Son ${t}. Kurye geri dönüyor.`,
+  (t) => `Senin dükkânın ışıkları yanıyor. Kalan süre: ${t}.`,
+  (t) => `Birazdan bu para sende kalacak. Kalan süre: ${t}.`,
 ];
 
 export const COMPLETE_READY_LINE = "Kriz süresi bitti. Sipariş vermediysen zaferi kaydet.";
@@ -135,3 +161,29 @@ export function getStageOpeningLine(stageName: string): string {
 }
 
 export const DATA_LOCAL_EXPLANATION = "Verilerin bu tarayıcıda saklanır. Hesap veya sunucu yoktur.";
+
+// ---------------------------------------------------------------------------
+// Sahte Yemek Pazarı (fake marketplace) copy. Deliberately avoids any
+// language that could read as a real ordering flow.
+// ---------------------------------------------------------------------------
+
+export const MARKETPLACE_TITLE = "Sahte Yemek Pazarı";
+
+export const MARKETPLACE_DISCLAIMER =
+  "Bu pazar gerçek sipariş vermez. Restoranlar ve menüler kurgusaldır. Ama sepet, vermemeyi seçtiğin siparişin sende kalan değerini temsil eder.";
+
+export const MARKETPLACE_SEARCH_PLACEHOLDER = "Restoran, şehir, mutfak ya da lezzet ara...";
+
+export const SURPRISE_ME_LABEL = "Bana rastgele bir mutfak göster";
+
+export const WORLD_TOUR_TITLE = "Bugün dünyanın neresinden kriz geliyor?";
+
+export function getWorldTourLine(labelTR: string): string {
+  return `Bugün: ${labelTR}`;
+}
+
+export const SHOW_MORE_LABEL = "Daha fazla göster";
+
+export const ADD_TO_CRISIS_BASKET_LABEL = "Kriz Sepetine Ekle";
+
+export const FICTIONAL_RESTAURANT_NOTE = "Kurgusal restoran · Kurgusal menü";

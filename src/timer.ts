@@ -1,6 +1,3 @@
-// Easy to shorten for local demo/testing, e.g. `2 * 60` for a 2-minute crisis.
-export const CRISIS_DURATION_SECONDS = 12 * 60;
-
 export type CheckpointId =
   | "start"
   | "triggerCheck"
@@ -14,20 +11,22 @@ export type CheckpointId =
 
 export type Checkpoint = {
   id: CheckpointId;
-  atSeconds: number;
+  atPercent: number;
 };
 
-// Elapsed-seconds thresholds at which each event card first becomes available.
+// Percentage-of-duration thresholds, not fixed seconds — this is what lets
+// the same event flow work for a 12-minute quick crisis and a 45-minute
+// feast crisis alike.
 export const CHECKPOINTS: Checkpoint[] = [
-  { id: "start", atSeconds: 0 },
-  { id: "triggerCheck", atSeconds: 60 },
-  { id: "microAction", atSeconds: 150 },
-  { id: "moneyMirror", atSeconds: 270 },
-  { id: "defenseItem", atSeconds: 360 },
-  { id: "shopPreview", atSeconds: 480 },
-  { id: "finalWarning", atSeconds: 600 },
-  { id: "finalMinute", atSeconds: 660 },
-  { id: "complete", atSeconds: CRISIS_DURATION_SECONDS },
+  { id: "start", atPercent: 0 },
+  { id: "triggerCheck", atPercent: 8 },
+  { id: "microAction", atPercent: 20 },
+  { id: "moneyMirror", atPercent: 38 },
+  { id: "defenseItem", atPercent: 50 },
+  { id: "shopPreview", atPercent: 67 },
+  { id: "finalWarning", atPercent: 83 },
+  { id: "finalMinute", atPercent: 92 },
+  { id: "complete", atPercent: 100 },
 ];
 
 export function getElapsedSeconds(startedAt: string, now: number = Date.now()): number {
@@ -35,25 +34,31 @@ export function getElapsedSeconds(startedAt: string, now: number = Date.now()): 
   return Math.max(0, Math.floor((now - started) / 1000));
 }
 
-export function getRemainingSeconds(startedAt: string, now: number = Date.now()): number {
+export function getRemainingSeconds(startedAt: string, durationSeconds: number, now: number = Date.now()): number {
   const elapsed = getElapsedSeconds(startedAt, now);
-  return Math.max(0, CRISIS_DURATION_SECONDS - elapsed);
+  return Math.max(0, durationSeconds - elapsed);
 }
 
-export function isCrisisReady(startedAt: string, now: number = Date.now()): boolean {
-  return getRemainingSeconds(startedAt, now) <= 0;
+export function isCrisisReady(startedAt: string, durationSeconds: number, now: number = Date.now()): boolean {
+  return getRemainingSeconds(startedAt, durationSeconds, now) <= 0;
 }
 
-export function getBossHealthRatio(startedAt: string, now: number = Date.now()): number {
-  const remaining = getRemainingSeconds(startedAt, now);
-  return remaining / CRISIS_DURATION_SECONDS;
+export function getBossHealthRatio(startedAt: string, durationSeconds: number, now: number = Date.now()): number {
+  const remaining = getRemainingSeconds(startedAt, durationSeconds, now);
+  return durationSeconds > 0 ? remaining / durationSeconds : 0;
 }
 
-export function getActiveCheckpoint(startedAt: string, now: number = Date.now()): CheckpointId {
+export function getElapsedPercent(startedAt: string, durationSeconds: number, now: number = Date.now()): number {
+  if (durationSeconds <= 0) return 100;
   const elapsed = getElapsedSeconds(startedAt, now);
+  return Math.min(100, (elapsed / durationSeconds) * 100);
+}
+
+export function getActiveCheckpoint(startedAt: string, durationSeconds: number, now: number = Date.now()): CheckpointId {
+  const percent = getElapsedPercent(startedAt, durationSeconds, now);
   let active: CheckpointId = "start";
   for (const checkpoint of CHECKPOINTS) {
-    if (elapsed >= checkpoint.atSeconds) {
+    if (percent >= checkpoint.atPercent) {
       active = checkpoint.id;
     }
   }

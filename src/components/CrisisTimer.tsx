@@ -1,18 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CrisisReason, CrisisSession, DefenseItem } from "../types";
-import {
-  CHECKPOINTS,
-  CRISIS_DURATION_SECONDS,
-  formatSeconds,
-  getActiveCheckpoint,
-  getBossHealthRatio,
-  getRemainingSeconds,
-  isCrisisReady,
-} from "../timer";
+import { CHECKPOINTS, formatSeconds, getActiveCheckpoint, getBossHealthRatio, getRemainingSeconds, isCrisisReady } from "../timer";
 import {
   DEFENSE_OPTIONS,
-  FINAL_MINUTE_LINES,
-  FINAL_WARNING_LINE,
+  FINAL_MINUTE_TEMPLATES,
   MICRO_ACTIONS,
   MONEY_MIRROR_LINES,
   COMPLETE_READY_LINE,
@@ -22,6 +13,8 @@ import {
   TRIGGER_CHECK_QUESTION,
   getBossIntro,
   getDefenseResponse,
+  getDurationIntroLine,
+  getFinalWarningLine,
   getShopPreviewLine,
   getStageOpeningLine,
 } from "../copy";
@@ -53,20 +46,26 @@ function CrisisTimer({ session, totalSavedTL, onSelectReason, onSelectDefenseIte
     return () => window.clearInterval(interval);
   }, []);
 
-  const remaining = getRemainingSeconds(session.startedAt);
-  const healthRatio = getBossHealthRatio(session.startedAt);
-  const checkpoint = getActiveCheckpoint(session.startedAt);
-  const ready = isCrisisReady(session.startedAt);
+  const remaining = getRemainingSeconds(session.startedAt, session.durationSeconds);
+  const healthRatio = getBossHealthRatio(session.startedAt, session.durationSeconds);
+  const checkpoint = getActiveCheckpoint(session.startedAt, session.durationSeconds);
+  const ready = isCrisisReady(session.startedAt, session.durationSeconds);
 
   const microAction = useMemo(() => pickBySeed(MICRO_ACTIONS, session.id), [session.id]);
   const moneyMirrorLine = useMemo(() => pickBySeed(MONEY_MIRROR_LINES, `${session.id}-money`), [session.id]);
   const finalMinuteLine = useMemo(() => {
-    const elapsed = CRISIS_DURATION_SECONDS - remaining;
-    return FINAL_MINUTE_LINES[elapsed % FINAL_MINUTE_LINES.length];
-  }, [remaining]);
+    const elapsed = session.durationSeconds - remaining;
+    const template = FINAL_MINUTE_TEMPLATES[elapsed % FINAL_MINUTE_TEMPLATES.length];
+    return template(formatSeconds(remaining));
+  }, [remaining, session.durationSeconds]);
 
   const itemNames = session.items.map((item) => item.name);
   const bossIntro = useMemo(() => getBossIntro(itemNames, session.totalTL), [itemNames, session.totalTL]);
+  const durationIntroLine = useMemo(
+    () => getDurationIntroLine(session.durationBand, Math.round(session.durationSeconds / 60)),
+    [session.durationBand, session.durationSeconds],
+  );
+  const finalWarningLine = useMemo(() => getFinalWarningLine(formatSeconds(remaining)), [remaining]);
 
   const newTotal = totalSavedTL + session.totalTL;
   const currentStage = getShopStage(totalSavedTL);
@@ -79,7 +78,11 @@ function CrisisTimer({ session, totalSavedTL, onSelectReason, onSelectDefenseIte
     <div className="screen crisis-screen">
       <div className="crisis-header">
         <h1 className="screen-title">{session.title}</h1>
+        {session.restaurantName && <p className="crisis-restaurant">{session.restaurantName}</p>}
         <p className="crisis-attack">Saldırı Gücü: {session.totalTL} TL</p>
+        <p className="crisis-duration-badge">
+          {session.durationLabelTR} · {Math.round(session.durationSeconds / 60)} dk
+        </p>
       </div>
 
       <div className="boss-card">
@@ -110,6 +113,7 @@ function CrisisTimer({ session, totalSavedTL, onSelectReason, onSelectDefenseIte
           <div>
             <h2 className="event-card__title">Kriz Başladı</h2>
             <p>{bossIntro}</p>
+            <p>{durationIntroLine}</p>
           </div>
         )}
 
@@ -180,7 +184,7 @@ function CrisisTimer({ session, totalSavedTL, onSelectReason, onSelectDefenseIte
         {checkpoint === "finalWarning" && (
           <div>
             <h2 className="event-card__title">Son Saldırı</h2>
-            <p>{FINAL_WARNING_LINE}</p>
+            <p>{finalWarningLine}</p>
             <div className="option-grid">
               <button type="button" className="option-btn">
                 Buradayım
